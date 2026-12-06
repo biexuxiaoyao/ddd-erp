@@ -2,7 +2,7 @@
 
 > 以 DDD 四层架构实现的业财一体化 ERP：**进销存**（采购/销售/库存）、**费控**（预算/申请/审批/报销）、**财务核心**（凭证/总账/期间），并内置一套**高并发组件库**（分布式锁、限流、熔断、缓存三大问题治理、幂等、本地消息表）。
 >
-> 技术栈：Java 17 · Spring Boot 3.2 · JPA + H2 · 手写高并发组件（JUC 实战）· spring-kafka/redis 可切换适配
+> 技术栈：Java 17 · Spring Boot 3.5 · Spring AI 1.1 · JPA + H2 · 手写高并发组件（JUC 实战）· spring-kafka/redis 可切换适配
 >
 > 本项目与《ddd-credit 信贷管理系统》《ddd-ecommerce 电商平台》构成三域对照学习系列。
 
@@ -107,7 +107,7 @@ sequenceDiagram
 ## 5. 快速开始
 
 ```bash
-mvn clean test          # 35 个测试（领域 18 + 并发组件 17）
+mvn clean test          # 90 个测试（领域 40 + 应用 12 + 基础设施 35 + 启动 3）
 mvn spring-boot:run -pl ddd-erp-bootstrap
 ```
 
@@ -153,9 +153,34 @@ Kafka vs RocketMQ 的完整对比与本项目接入方式，见 [docs/kafka-vs-r
 
 分布式事务 / 分布式锁 / 缓存-数据库双写一致性 / 缓存三大问题 / 限流熔断，见 [docs/high-concurrency-handbook.md](docs/high-concurrency-handbook.md)。
 
-## 9. 验证记录
+## 9. AI 接入：Spring AI 场景
 
-- ✅ 35/35 测试通过（领域 18：凭证借贷平衡/库存守卫/预算幂等/采购状态机；并发组件 17：令牌桶/滑动窗口/熔断状态机/Singleflight/布隆/双删/幂等）
+两个场景，完整走通"需求分析 → DDD → SDD → TDD"，文档见 [`docs/ai/`](docs/ai/README.md)。
+
+| 场景 | 类型 | AI 做什么 | 人做什么 | 关键护栏 |
+|---|---|---|---|---|
+| 费用报销预审 | 写路径（advisory） | 给出风险提示与证据 | 财务采纳/忽略，审批仍走原流程 | code 白名单、evidence 必填、风险等级由 findings 计算、置信度阈值 |
+| 凭证摘要建议 | 读路径 | 生成摘要候选 | 会计采用或改写 | 禁数字/金额/日期/借贷字样、低置信度提示复核 |
+
+**架构**：AI 端口在应用层，Spring AI 只是适配器；预审聚合刻意没有"批准报销"方法，报销状态机保持不变。
+
+```bash
+# 默认 Mock，无需 API Key（端口 8081）
+mvn spring-boot:run -pl ddd-erp-bootstrap
+
+curl -X POST localhost:8081/api/ai/expenses/EXP-1/pre-reviews
+curl -X POST localhost:8081/api/ai/voucher-memos/suggestions \
+  -H 'Content-Type: application/json' \
+  -d '{"businessType":"采购入库","accountNames":["原材料","应付账款"],"summaryHint":"采购入库成本结转"}'
+```
+
+切换真实模型：`export SPRING_AI_OPENAI_API_KEY=... AI_PROVIDER=spring-ai`；兼容 OpenAI 协议的网关通过 `SPRING_AI_OPENAI_BASE_URL` 指定。未配置 Key 时启动即失败（fail fast）。
+
+**面试可讲**：AI 不碰记账规则、风险等级不信任模型自评、证据链、读路径不需要聚合、启动装配也有测试。
+
+## 10. 验证记录
+
+- ✅ 90/90 测试通过（原 35：领域 18 + 并发组件 17；新增 55：领域 22 + 应用 12 + 基础设施 18 + 启动 3）
 - ✅ 冒烟：采购收货 → 库存 110 + 凭证 V-1（借贷平衡）+ 试算平衡表正确 + Outbox SENT
 - ✅ 费控：预算占用 3000 → 报销消耗 → 超预算申请批准被拒（400 回滚）
 - ✅ 期末结账成功；关闭期间后入账被拦截
