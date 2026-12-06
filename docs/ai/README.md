@@ -64,6 +64,7 @@ mvn spring-boot:run -pl ddd-erp-bootstrap
 |---|---|
 | [01-requirements.md](01-requirements.md) | 需求分析 |
 | [02-ddd-sdd.md](02-ddd-sdd.md) | DDD 模型、SDD 规格、API、Prompt、护栏 |
+| [04-local-verification.md](04-local-verification.md) | 本地 Ollama + PostgreSQL 真实验证记录 |
 | [03-tdd.md](03-tdd.md) | 测试设计与验证记录 |
 
 ## 6. 面试可讲的五个点
