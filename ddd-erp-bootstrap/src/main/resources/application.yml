@@ -1,0 +1,41 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:erp;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+# ===== 高并发组件开关（默认本地实现，沙箱可运行；生产切换 redis/kafka） =====
+concurrence:
+  lock:
+    type: local        # redis：切换 RedisDistributedLock（SET NX PX + Lua 释放）
+  cache:
+    type: local        # redis：切换 RedisKeyValueCacheStore
+  double-delete:
+    delay-ms: 500      # 延迟双删的延迟时间
+  outbox:
+    relay-interval-ms: 2000   # 本地消息表投递间隔
+
+messaging:
+  type: local          # kafka：切换 Kafka 消息通道（需配置 spring.kafka.bootstrap-servers）
+
+# ===== 演示开关 =====
+erp:
+  demo:
+    bank:
+      fail: false      # true = 模拟银企接口故障（观察熔断器 OPEN → HALF_OPEN → CLOSED）
+
+# spring:
+#   kafka:
+#     bootstrap-servers: localhost:9092
